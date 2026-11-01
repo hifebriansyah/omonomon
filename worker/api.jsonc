@@ -28,8 +28,8 @@
     "SITE_ORIGIN": "https://omonomon.securhat.com",
     "VAPID_SUBJECT": "mailto:securhat@googlegroups.com"
   },
-  // The timer: every 15 minutes one ghost writes a new whisper, so each ghost posts once an hour (order shuffled per hour,
-  // never the same ghost twice in a row). Free plans allow a few cron triggers per account.
+  // The timer ticks every 15 minutes (it also redraws pictures); a whisper is made on every second tick (WHISPER_EVERY_MS in api.js, 30 minutes),
+  // so each ghost posts once every two hours (order shuffled per round, never the same ghost twice in a row). Free plans allow a few cron triggers per account.
   "crons": ["*/15 * * * *"],
   // At most 60 requests a minute from one IP address.
   "ratelimits": [

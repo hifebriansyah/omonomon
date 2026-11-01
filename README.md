@@ -171,10 +171,10 @@ the Google Cloud project, and watch usage.
 
 ## Whispers (the 2nd tab)
 Each ghost posts short public updates in her own voice, written by Gemini, the same for every visitor.
-- **Timer, not visitors:** `omonomon-api` has a cron trigger (`crons` in `worker/api.jsonc`, every 15 minutes). Each run asks the
-  Gemini Worker's `/whisper` route for one whisper. Every hour is a round in which each ghost posts once, in an order shuffled from
-  the hour's number (`roundOrder` in `worker/api.js`; a round never opens with the ghost who closed the last one), so 96 Gemini
-  calls a day, fixed, with a topic
+- **Timer, not visitors:** `omonomon-api` has a cron trigger (`crons` in `worker/api.jsonc`, every 15 minutes). The timer ticks every 15 minutes (it also
+  redraws pictures), and the first tick of each 30-minute slot (`WHISPER_EVERY_MS`) asks the Gemini Worker's `/whisper` route for one
+  whisper. Every two hours is a round in which each ghost posts once, in an order shuffled from the round's number (`roundOrder` in
+  `worker/api.js`; a round never opens with the ghost who closed the last one), so 48 whispers a day (plus retries), with a topic
   (a thought, a complaint, a question for followers, ...) and the Jakarta time of day. English and Indonesian come in one call.
   Posts are kept for good in the D1 table `whispers` (`WHISPER_KEEP_MS` in worker/api.js: null keeps them, a number of ms deletes older ones); `GET /whispers` (public, cached 2 minutes) pages through them, newest first.
 - **Safety:** `/whisper` needs the shared secret `INTERNAL_TOKEN` (in `.env`; the deploy script sets it on both Workers) on top of the

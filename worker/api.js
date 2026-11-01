@@ -172,9 +172,9 @@ export const cleanName = (name) => (typeof name === "string" && name.trim() ? na
 // ---- whispers ----
 
 const GHOSTS = ["1", "2", "3", "4"];
-// One whisper per slot, so every ghost posts once an hour (a "round" of 4 slots). The timer ticks every 15 minutes (it also redraws pictures);
+// One whisper per slot, so every ghost posts once every two hours (a "round" of 4 slots). The timer ticks every 15 minutes (it also redraws pictures);
 // only the first tick of a slot makes a whisper. For a slower pace use a longer slot, e.g. 2 * 60 * 60_000 (a whisper every 2 hours).
-const WHISPER_EVERY_MS = 15 * 60_000;
+const WHISPER_EVERY_MS = 30 * 60_000;
 // How long whispers (with their comments and loves) are kept. null keeps them for good; a number of milliseconds deletes older ones
 // each time a new whisper is written. At about 100 whispers a day this grows the database by roughly 50 MB a year (D1 allows 500 MB).
 const WHISPER_KEEP_MS = null;
@@ -1480,7 +1480,7 @@ export default {
     }
   },
 
-  // The timer (cron): ticks every 15 minutes; one new whisper per slot (WHISPER_EVERY_MS), each ghost once a round, in a shuffled order.
+  // The timer (cron): ticks every 15 minutes (a whisper is only made on the first tick of a 30-minute slot); one new whisper per slot (WHISPER_EVERY_MS), each ghost once a round, in a shuffled order.
   async scheduled(event, env, ctx) {
     ctx.waitUntil(env.DB.prepare("DELETE FROM runs WHERE created_at < ?1").bind(event.scheduledTime - 2 * MAX_RUN_SECS * 1000).run().catch(() => {}));
     ctx.waitUntil(pushStreaks(env, event.scheduledTime).catch(() => {}));
