@@ -1,5 +1,5 @@
 import type { Route } from "./+types/home";
-import { HomeList } from "~/features/shell/HomeList";
+import { WhispersFeed } from "~/features/whispers/WhispersFeed";
 import { pageHead, siteDescription, siteTitle, websiteLd } from "~/lib/head";
 import { langOfPath } from "~/lib/lang";
 
@@ -9,5 +9,5 @@ export const meta: Route.MetaFunction = ({ location }) => {
 };
 
 export default function Home() {
-  return <HomeList />;
+  return <WhispersFeed />;
 }

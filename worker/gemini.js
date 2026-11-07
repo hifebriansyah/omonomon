@@ -11,6 +11,7 @@
 //                             delete it if Gemini rejects it (see the error "detail")
 //   REACTION_MODEL   text     optional, the model that writes the ghosts' comments and replies under whispers
 //                             (default: GEMINI_MODEL). Gemini 3.5 models get thinkingLevel "minimal" instead of a budget.
+//   REACTION_PROVIDER text    optional, "gemini" (default) or "quran" (free quran-gpt.netlify.app) for those comments and replies
 //
 // The page sends {character: "<id>", messages: [...]}. Each character's persona
 // lives here (not in the page) so visitors can't swap in their own prompt.
@@ -413,18 +414,31 @@ async function writeReaction(env, id, mode, other, text, comment, info) {
   if (env.THINKING_BUDGET !== undefined && env.THINKING_BUDGET !== "") generationConfig.thinkingConfig = { thinkingBudget: Number(env.THINKING_BUDGET) };
   const secret = [head, REACTION_RULES].join("\n\n");
   const formOk = (t) => (mode === "comment" ? /\?/.test(t) : !/\?/.test(t)); // open-ended ends in a question; closed has none
+  const useQuran = (env.REACTION_PROVIDER || "gemini") === "quran";   // worker/gemini.jsonc: REACTION_PROVIDER = "gemini" | "quran"
   for (let attempt = 0; attempt < 2; attempt++) {
-    info.geminiCalls++;
-    const res = await geminiFetch(info, `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(env.GEMINI_MODEL || "gemini-3.8-flash")}:generateContent`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY },
-      body: JSON.stringify({ system_instruction: { parts: [{ text: prompt }] }, contents: [{ role: "user", parts: [{ text: "Write it now." }] }], generationConfig }),
-    });
-    if (!res.ok) throw await upstreamFailure(info, res);
-    const data = await res.json().catch(() => null);
-    addUsage(info, data, env.GEMINI_MODEL || "gemini-3.8-flash");
     let parsed;
-    try { parsed = JSON.parse((data?.candidates?.[0]?.content?.parts || []).map((p) => p.text || "").join("")); } catch { continue; }
+    if (useQuran) {
+      // quran-gpt.netlify.app (free): POST {"prompt"} -> {"response"}; it has no JSON mode, so the prompt asks for JSON and we pick it out of the text.
+      const res = await fetch(env.QURAN_GPT_URL || "https://quran-gpt.netlify.app/api/gemini", {
+        method: "POST", headers: { "Content-Type": "application/json" }, signal: AbortSignal.timeout(25000),
+        body: JSON.stringify({ prompt: `${prompt}\n\nWrite it now. Reply with only a JSON object {"id": "<Indonesian>", "en": "<English>"}, nothing else.` }),
+      }).catch(() => null);
+      if (!res || !res.ok) throw Object.assign(new Error("quran-gpt unavailable"), { status: 502 });
+      const data = await res.json().catch(() => null);
+      const m = String(data?.response || "").match(/\{[\s\S]*\}/);
+      try { parsed = JSON.parse(m ? m[0] : ""); } catch { continue; }
+    } else {
+      info.geminiCalls++;
+      const res = await geminiFetch(info, `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(env.GEMINI_MODEL || "gemini-3.8-flash")}:generateContent`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY },
+        body: JSON.stringify({ system_instruction: { parts: [{ text: prompt }] }, contents: [{ role: "user", parts: [{ text: "Write it now." }] }], generationConfig }),
+      });
+      if (!res.ok) throw await upstreamFailure(info, res);
+      const data = await res.json().catch(() => null);
+      addUsage(info, data, env.GEMINI_MODEL || "gemini-3.8-flash");
+      try { parsed = JSON.parse((data?.candidates?.[0]?.content?.parts || []).map((p) => p.text || "").join("")); } catch { continue; }
+    }
     const tidy = (t) => { const x = cleanWhisper(t); return x && stripLeaks(x, secret) === x && formOk(x) ? x : null; };
     const en = tidy(parsed.en);
     const idText = tidy(parsed.id);

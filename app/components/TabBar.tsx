@@ -1,4 +1,4 @@
-// The bottom navigation of the app pages: Chats, Whispers, Games, Me. The Whispers tab gets a dot when there is something new.
+// The bottom navigation of the app pages: Chats, Whispers, Games, Me (Whispers is the home page at /, the chat list is /chats/). The Whispers tab gets a dot when there is something new.
 import { Gamepad2, MessageCircle, Wind, UserRound, type LucideIcon } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
@@ -9,8 +9,8 @@ import { Icon } from "./Icon";
 export type Tab = "chats" | "whispers" | "games" | "me";
 
 const TABS: { key: Tab; path: string; label: "tabChats" | "tabWhispers" | "tabGames" | "tabMe"; icon: LucideIcon }[] = [
-  { key: "chats", path: "/", label: "tabChats", icon: MessageCircle },
-  { key: "whispers", path: "/whispers/", label: "tabWhispers", icon: Wind },
+  { key: "chats", path: "/chats/", label: "tabChats", icon: MessageCircle },
+  { key: "whispers", path: "/", label: "tabWhispers", icon: Wind },
   { key: "games", path: "/games/", label: "tabGames", icon: Gamepad2 },
   { key: "me", path: "/me/", label: "tabMe", icon: UserRound },
 ];

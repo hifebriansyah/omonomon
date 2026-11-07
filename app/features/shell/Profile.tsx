@@ -54,7 +54,7 @@ export function Profile({ character }: { character: Character }) {
 
   return (
     <Page tab="chats" accent={character.accent}>
-      <AppBar title={character.name} back={localize("/", lang)} backLabel={t("backChats")} />
+      <AppBar title={character.name} back={localize("/chats/", lang)} backLabel={t("backChats")} />
       <section style={{ "--accent": character.accent } as CSSProperties} className="grid gap-2.5">
         {character.banner ? (
           <img

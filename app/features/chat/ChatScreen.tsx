@@ -236,7 +236,7 @@ export function ChatScreen({
   const stagePath = localize(`/${character.slug}/`, lang);
   const historyPath = `${stagePath}history/`;
   const profilePath = `${stagePath}profile/`;
-  const homePath = localize("/", lang);
+  const homePath = localize("/chats/", lang);
 
   const show3d = hydrated && canUse3D() && is3dEnabled() && !progress.equipped.stage;
 

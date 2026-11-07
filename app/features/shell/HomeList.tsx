@@ -1,4 +1,4 @@
-// The chat list (/ and /id/, was assets/scripts/shell/home.js): like WhatsApp, each ghost shows the latest message of your saved
+// The chat list (/chats/ and /id/chats/, was assets/scripts/shell/home.js): like WhatsApp, each ghost shows the latest message of your saved
 // chat and its time, the newest chat first. A ghost you have not talked to yet shows her greeting and stays below the chats, in the
 // usual order. The ... button on each row clears that chat.
 import { MoreVertical, Trash2 } from "lucide-react";

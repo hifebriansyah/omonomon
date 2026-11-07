@@ -6,6 +6,7 @@ function pages(lang: "en" | "id") {
   const id = (name: string) => (lang === "en" ? name : `id-${name}`);
   return [
     index("routes/home.tsx", { id: id("home") }),
+    route("chats", "routes/chats.tsx", { id: id("chats") }),
     route("whispers", "routes/whispers.tsx", { id: id("whispers") }),
     route("whispers/:slug", "routes/whispers.tsx", { id: id("whispers-ghost") }),
     route("loved", "routes/loved.tsx", { id: id("loved") }),

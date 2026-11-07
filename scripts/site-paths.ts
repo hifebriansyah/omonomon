@@ -26,6 +26,7 @@ export function publicPaths(): SitePath[] {
   const games = loadGames().filter((g) => g.ready);
   const pages: [string, boolean][] = [
     ["/", true],
+    ["/chats/", false],
     ...characters.flatMap((c): [string, boolean][] => [
       [`/${c.slug}/`, true],
       [`/${c.slug}/history/`, false],
