@@ -246,6 +246,7 @@ sign in with Google on the Me page and their progress follows them across device
   Progress is merged, never overwritten: for every number the larger value wins. Numbers are capped and odd keys dropped.
 - Client: `app/features/account/account.ts` (sign-in, refresh, sign out, delete account, push after each run) and the
   Me page (`app/features/shell/MePage.tsx`). The session token is kept in `localStorage` (Bearer header, not a cookie, so sign-in also works on localhost).
+- `erd.html` is a diagram of the D1 tables (one file, open it in a browser). Update it when the schema changes.
 - Setup (needs an API token with Account > D1 > Edit; the other permissions are the ones the chat Worker already uses):
 
       python3 tools/setup_api.py           # create the D1 database and its tables (writes worker/api-db.json)
