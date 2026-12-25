@@ -3,6 +3,8 @@
 Gloomy chatbot driven by pure JSON, no AI. Static, built for GitHub Pages.
 Languages: English (`en`) and Indonesian (`id`).
 
+The website also has an Android app (`../omonomon-android`) and an iOS app (`../omonomon-ios`), both without the games. See `AGENTS.md`.
+
 ## Content layout
 - `source/persona.json`: per-language greeting, fallback replies and stopwords
   (stopwords are only used to detect which language the user is writing in).

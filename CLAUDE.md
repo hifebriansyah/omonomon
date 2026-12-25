@@ -1,3 +1,5 @@
+@AGENTS.md
+
 # Notes for Claude
 
 ## Unit tests
