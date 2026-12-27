@@ -1,20 +1,15 @@
-// Omon Omon API Worker (Cloudflare Worker + D1): Google sign-in, sessions and the saved game progress today, more later.
-// A separate Worker from the Gemini Worker (omonomon-gemini), so a games bug or flood can never touch the Gemini budget.
+// Omon Omon API Worker (Cloudflare Worker + D1): Google sign-in, sessions, the ghosts' whispers (status posts and news) with their comments and loves.
+// A separate Worker from the Gemini Worker (omonomon-gemini), so a bug or flood here can never touch the Gemini budget.
 //
 //   POST   /auth/google   {credential, turnstile?}   verify Google's ID token, create the account on first sign-in,
 //                                        answer {token, user, progress}
-//   POST   /riddle      {character, riddle, answers[], guess, device}   Gemini judges a riddle answer: {correct, reply}; 3 a day per browser
-//   POST   /push/subscribe {endpoint, lang}  /  DELETE /push/subscribe {endpoint}   opt-in Web Push (signed in: also streak reminders)
+//   POST   /push/subscribe {endpoint, lang}  /  DELETE /push/subscribe {endpoint}   opt-in Web Push
 //   GET    /push/latest?e=<sha256 of the endpoint>   the text of the notification just sent to that browser
 //   POST   /errors      {message, source, line, page}   a script error from a page, written to the request log (no sign-in)
 //   GET    /me                           {user, progress}
-//   PUT    /progress      {progress}     merge the browser's progress into the account (the larger value wins)
+//   PUT    /progress      {progress}     merge the browser's saved data (the chat notes) into the account
 //   POST   /auth/logout                  end this session
 //   DELETE /me                           delete the account and everything stored for it
-//   POST   /runs/start   {game}         a run token (signed with INTERNAL_TOKEN, valid for one score); the run's length is
-//                                        measured by the Worker's clock between this call and the score
-//   POST   /scores       {token, score, nickname}  a finished run: kept as this week's best when plausible; answers {accepted, rank}
-//   GET    /leaderboard/<game>           this week's top 20 {entries: [{rank, nickname, score}], me: {rank, score}|null, week}
 //   GET    /whispers                     the ghosts' latest public updates, newest first (no sign-in); ?limit=&before=<n> pages through them: {whispers, more}
 //   POST   /internal/redraw/<n>          redraw an article whisper's picture now (secret INTERNAL_TOKEN)
 //   GET    /img/<n>.jpg                  the redrawn picture of a whisper's article (made by tools/remake_image.py; reached through
@@ -52,33 +47,6 @@ const SESSION_DAYS = 30;
 const JWKS_URL = "https://www.googleapis.com/oauth2/v3/certs";
 const GOOGLE_ISSUERS = ["https://accounts.google.com", "accounts.google.com"];
 const MAX_BODY_BYTES = 8 * 1024;
-// What a run can plausibly score: at most `perSec` points a second (plus `slack`) and never above `max`. Scores come from the
-// browser, so this only stops silly ones; the boards are cosmetic.
-// BEGIN SCORE_LIMITS (written by tools/sync_limits.py from the "limits" of every game in games.json and games.d/)
-const SCORE_LIMITS = {
-  "hop-hop": { perSec: 45, slack: 20, max: 20000 },
-  "night-rounds": { perSec: 35, slack: 30, max: 20000 },
-  "quiet-wish": { perSec: 8, slack: 30, max: 3000 },
-  "hair-catch": { perSec: 55, slack: 30, max: 30000 },
-  "congklak": { perSec: 4, slack: 20, max: 140 },
-  "daily": { perSec: 55, slack: 30, max: 30000 },
-  "dare-night": { perSec: 8, slack: 30, max: 200 },
-  "ghost-riddles": { perSec: 3, slack: 20, max: 90 },
-  "guess-the-ghost": { perSec: 12, slack: 30, max: 170 },
-  "haunted-house": { perSec: 4, slack: 30, max: 150 },
-  "hop-hop-3d": { perSec: 45, slack: 20, max: 20000 },
-  "lantern-flight": { perSec: 8, slack: 60, max: 700 },
-  "memory-garden": { perSec: 300, slack: 600, max: 12000 },
-  "night-meds": { perSec: 12, slack: 40, max: 4000 },
-  "rope-untangle": { perSec: 25, slack: 120, max: 2000 },
-  "tree-gossip": { perSec: 20, slack: 60, max: 5000 },
-};
-// END SCORE_LIMITS
-const MIN_RUN_SECS = 3;
-const MAX_RUN_SECS = 3600; // a run token older than this is no longer valid
-const BOARD_SIZE = 20;
-const RIDDLES_PER_DEVICE_DAY = 3;
-const RIDDLES_PER_DAY = 300;
 const MAX_VALUE = 1_000_000; // no stored number may be larger than this
 
 // ---- request log (Axiom) ----
@@ -508,7 +476,7 @@ const shapeWhisper = (r, site) => ({
   } : null,
 });
 
-// Things worth a whisper right now, beyond the news: this week's event (for its host), an Indonesian holiday, the season, a
+// Things worth a whisper right now, beyond the news: an Indonesian holiday, the season, a
 // kind comment a visitor left lately. Returns a short topic for the Gemini Worker, or null.
 const HOLIDAYS = { "01-01": "New Year's Day", "04-21": "Kartini Day", "05-02": "National Education Day", "06-01": "Pancasila Day", "08-17": "Indonesian Independence Day", "10-28": "Youth Pledge Day", "10-31": "Halloween night", "11-10": "Heroes' Day", "12-25": "Christmas Day", "12-31": "New Year's Eve" };
 const SEASON_EVERY_MS = 6 * 3600_000;   // how often any ghost may post about the weather or the season
@@ -519,19 +487,9 @@ async function postedSeasonRecently(env, now) {
   return Boolean(row);
 }
 
-const GAME_WEEK_EVERY_MS = 24 * 3600_000;   // how often the host may announce her game week
-async function announcedGameWeek(env, id, now) {
-  const row = await env.DB.prepare(
-    "SELECT n FROM whispers WHERE ghost = ?1 AND created_at > ?2 AND (text_en LIKE '%bond XP%' OR text_en LIKE '%game week%' OR text_en LIKE '%mini game%') LIMIT 1"
-  ).bind(id, now - GAME_WEEK_EVERY_MS).first().catch(() => null);
-  return Boolean(row);
-}
-
 export async function whisperContext(env, now, id, slot) {
   const jakarta = new Date(now + 7 * 3600_000);
   const day = jakarta.toISOString().slice(5, 10);
-  // The host announces the game week at most once a day. (It used to be every other time she posted: eight times in a day.)
-  if (hostOfWeek(now) === id && slot % 2 === 0 && !(await announcedGameWeek(env, id, now))) return { kind: "this week you host the game week of this little app: tell readers, in your own way, that your mini game gives double bond XP all week (do not give a link)" };
   // On a holiday only about one slot in two hours is about it (the rest of the day the whispers stay about what was found online): when every slot
   // was, the feed filled with 40 whispers about Youth Pledge Day in one morning.
   const holidayEvery = Math.max(1, Math.round((2 * 3600_000) / WHISPER_EVERY_MS));
@@ -892,27 +850,10 @@ async function turnstileOk(env, token, ip) {
   }
 }
 
-// A run token is "nonce.startMs.signature": the signature covers the user, game, nonce and start time, so a token cannot be
-// made up, moved to another player or game, or have its start time changed.
-async function signRun(env, userId, game, nonce, start) {
-  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(String(env.INTERNAL_TOKEN)), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
-  const sig = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(`${userId}|${game}|${nonce}|${start}`));
-  return bytesToB64url(new Uint8Array(sig));
-}
-
-// The Monday (UTC) of the week `ms` falls in, as YYYY-MM-DD: leaderboards start again every week.
-export function weekStart(ms) {
-  const d = new Date(ms);
-  d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7));
-  return d.toISOString().slice(0, 10);
-}
-
-// The ghost who hosts the weekly event (same rule as assets/scripts/games/event.js: it follows the week number).
-export const hostOfWeek = (ms) => GHOSTS[Math.floor(Date.parse(weekStart(ms) + "T00:00:00Z") / 86400_000 / 7) % GHOSTS.length];
-
 // ---- progress ----
 
-// Accept only the shape the game writes, with sane numbers. Anything else is dropped.
+// Only `memory` (the chat notes) is still in use. The other fields are from the removed games and bond levels: older versions of the phone
+// apps still send and read them, so their shape stays. Accept only that shape, with sane numbers; anything else is dropped.
 export function cleanProgress(input) {
   const num = (v) => (Number.isFinite(v) && v > 0 ? Math.min(Math.floor(v), MAX_VALUE) : 0);
   const table = (obj, keyPattern) => {
@@ -979,9 +920,9 @@ export async function vapidHeader(env, endpoint) {
 }
 
 // Send one text to one subscriber: park it in `pending`, then wake the browser. Gone subscribers (404/410) are removed.
-async function pushTo(env, sub, message, now, streakDate) {
-  await env.DB.prepare("UPDATE push_subs SET pending = ?1, last_sent = ?2, last_streak = COALESCE(?3, last_streak) WHERE endpoint_hash = ?4")
-    .bind(JSON.stringify(message), now, streakDate ?? null, sub.endpoint_hash).run();
+async function pushTo(env, sub, message, now) {
+  await env.DB.prepare("UPDATE push_subs SET pending = ?1, last_sent = ?2 WHERE endpoint_hash = ?3")
+    .bind(JSON.stringify(message), now, sub.endpoint_hash).run();
   try {
     const res = await fetch(sub.endpoint, { method: "POST", headers: { Authorization: await vapidHeader(env, sub.endpoint), TTL: "3600", Urgency: "low", "Content-Length": "0" } });
     if (res.status === 404 || res.status === 410) await env.DB.prepare("DELETE FROM push_subs WHERE endpoint_hash = ?1").bind(sub.endpoint_hash).run();
@@ -995,28 +936,6 @@ export async function pushWhisper(env, whisper, now) {
   for (const s of subs) {
     const text = s.lang === "en" ? whisper.en : whisper.id || whisper.en;
     await pushTo(env, s, { title: `${GHOST_NAMES[whisper.ghost] || "A ghost"} ${s.lang === "en" ? "whispered" : "berbisik"}`, body: String(text).slice(0, 140), url: "whispers/" }, now);
-  }
-}
-
-// About 20:00 in Jakarta: a player whose streak would end at midnight gets a reminder (once a day, signed-in subscribers only).
-export async function pushStreaks(env, now) {
-  if (!env.VAPID_PRIVATE_JWK) return;
-  const j = new Date(now + 7 * 3600_000);
-  if (j.getUTCHours() !== 20) return;
-  const today = j.toISOString().slice(0, 10);
-  const yesterday = new Date(j.getTime() - 86400_000).toISOString().slice(0, 10);
-  const subs = (await env.DB.prepare(
-    "SELECT s.endpoint_hash, s.endpoint, s.lang, p.data FROM push_subs s JOIN progress p ON p.user_id = s.user_id WHERE s.last_streak != ?1 AND s.last_sent < ?2 LIMIT 40"
-  ).bind(today, now - 6 * 3600_000).all()).results || [];
-  let sent = 0;
-  for (const s of subs) {
-    if (sent >= PUSH_BATCH) break;
-    let streak;
-    try { streak = JSON.parse(s.data).streak; } catch { continue; }
-    if (!streak || streak.count < 2 || streak.last !== yesterday) continue; // already kept today, or not a streak worth a reminder
-    sent++;
-    const en = s.lang === "en";
-    await pushTo(env, s, { title: en ? "Your streak ends tonight" : "Rentetanmu berakhir malam ini", body: en ? `Finish one quest to keep your ${streak.count} day streak.` : `Selesaikan satu misi untuk menjaga rentetan ${streak.count} harimu.`, url: "games/" }, now, today);
   }
 }
 
@@ -1097,9 +1016,9 @@ export default {
       if (!m) return null;
       const hash = await sha256Hex(m[1]);
       const row = await env.DB.prepare(
-        "SELECT u.id AS id, u.email AS email, u.name AS name, u.picture AS picture, u.nickname AS nickname FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ?1 AND s.expires_at > ?2"
+        "SELECT u.id AS id, u.email AS email, u.name AS name, u.picture AS picture FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ?1 AND s.expires_at > ?2"
       ).bind(hash, now).first();
-      return row ? { id: row.id, email: row.email, name: row.name, picture: row.picture, nickname: row.nickname, hash } : null;
+      return row ? { id: row.id, email: row.email, name: row.name, picture: row.picture, hash } : null;
     };
 
     const loadProgress = async (userId) => {
@@ -1308,38 +1227,6 @@ export default {
         return reply({ ok: true });
       }
 
-      if (path === "/riddle" && request.method === "POST") {
-        const b = await readJson();
-        const clip = (v, n) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, n);
-        if (typeof b.device !== "string" || !DEVICE_ID.test(b.device) || !GHOSTS.includes(String(b.character))) return reply({ error: "bad request" }, 400);
-        const answers = (Array.isArray(b.answers) ? b.answers : []).slice(0, 8).map((a) => clip(a, 40)).filter(Boolean);
-        const riddle = clip(b.riddle, 240);
-        const guess = clip(b.guess, 60);
-        if (!riddle || !guess || !answers.length) return reply({ error: "bad request" }, 400);
-        if (NOT_PUBLIC.test(guess)) return reply({ correct: false, reply: "" });
-        const device = await sha256Hex(b.device);
-        const since = now - 86400_000;
-        const mine = await env.DB.prepare("SELECT COUNT(*) AS c FROM riddle_log WHERE device_hash = ?1 AND created_at > ?2").bind(device, since).first();
-        if (mine.c >= RIDDLES_PER_DEVICE_DAY) return reply({ error: "daily limit" }, 429);
-        const all = await env.DB.prepare("SELECT COUNT(*) AS c FROM riddle_log WHERE created_at > ?1").bind(since).first();
-        if (all.c >= RIDDLES_PER_DAY) return reply({ error: "resting" }, 503);
-        let verdict;
-        try {
-          const res = await fetch(env.GEMINI_URL.replace(/\/whisper\/?$/, "/riddle"), {
-            method: "POST",
-            headers: { "Content-Type": "application/json", Origin: env.SITE_ORIGIN, "X-Internal-Token": env.INTERNAL_TOKEN },
-            body: JSON.stringify({ character: String(b.character), riddle, answers, guess }),
-          });
-          verdict = await res.json().catch(() => null);
-          if (!res.ok || typeof verdict?.correct !== "boolean") throw new Error("no verdict");
-        } catch {
-          return reply({ error: "try again later" }, 503); // a failed judging is not counted against the player
-        }
-        await env.DB.prepare("INSERT INTO riddle_log (device_hash, created_at) VALUES (?1, ?2)").bind(device, now).run();
-        ctx?.waitUntil?.(env.DB.prepare("DELETE FROM riddle_log WHERE created_at < ?1").bind(now - 2 * 86400_000).run());
-        return reply({ correct: verdict.correct, reply: clip(verdict.reply, 120) });
-      }
-
       if (path === "/push/subscribe" && request.method === "POST") {
         const b = await readJson();
         if (typeof b.endpoint !== "string" || !/^https:\/\/[^\s]{10,600}$/.test(b.endpoint)) return reply({ error: "bad request" }, 400);
@@ -1377,69 +1264,6 @@ export default {
         return reply({ ok: true });
       }
 
-      if (path === "/runs/start" && request.method === "POST") {
-        const user = await sessionUser();
-        if (!user) return reply({ error: "not signed in" }, 401);
-        const b = await readJson();
-        if (!SCORE_LIMITS[b.game]) return reply({ error: "bad request" }, 400);
-        const nonce = bytesToB64url(crypto.getRandomValues(new Uint8Array(12)));
-        return reply({ token: `${nonce}.${now}.${await signRun(env, user.id, b.game, nonce, now)}` });
-      }
-
-      if (path === "/scores" && request.method === "POST") {
-        const user = await sessionUser();
-        if (!user) return reply({ error: "not signed in" }, 401);
-        const b = await readJson();
-        const limit = SCORE_LIMITS[b.game];
-        const nickname = typeof b.nickname === "string" ? b.nickname.replace(/\s+/g, " ").trim() : "";
-        const parts = typeof b.token === "string" ? b.token.split(".") : [];
-        if (!limit || parts.length !== 3 || !/^[A-Za-z0-9_-]{16}$/.test(parts[0]) || !/^\d{10,15}$/.test(parts[1]) || !Number.isFinite(b.score) || !NICKNAME.test(nickname)) return reply({ error: "bad request" }, 400);
-        const [nonce, startText, sig] = parts;
-        const start = Number(startText);
-        if (!sameSecret(sig, await signRun(env, user.id, b.game, nonce, start))) return reply({ error: "bad token" }, 400);
-        const secs = (now - start) / 1000;
-        const score = Math.floor(b.score);
-        if (secs < MIN_RUN_SECS || secs > MAX_RUN_SECS || score < 1 || score > limit.max || score > secs * limit.perSec + limit.slack) return reply({ accepted: false, reason: "implausible" });
-        const fresh = await env.DB.prepare("INSERT OR IGNORE INTO runs (nonce, user_id, created_at) VALUES (?1, ?2, ?3)").bind(nonce, user.id, now).run();
-        if (!fresh.meta?.changes) return reply({ accepted: false, reason: "used" }); // this run already counted
-        if (nickname !== user.nickname) { // a new public name is screened once, before it is ever shown
-          if (NOT_PUBLIC.test(nickname)) return reply({ error: "not allowed" }, 422);
-          let verdict;
-          try { verdict = await judgeComment(env, "1", "", "Anonymous", nickname); } catch { return reply({ error: "try again later" }, 503); }
-          if (!verdict.ok) return reply({ error: "not allowed" }, 422);
-          await env.DB.prepare("UPDATE users SET nickname = ?1 WHERE id = ?2").bind(nickname, user.id).run();
-        }
-        const week = weekStart(now);
-        await env.DB.prepare(
-          "INSERT INTO scores (user_id, game, week, score, updated_at) VALUES (?1, ?2, ?3, ?4, ?5) " +
-          "ON CONFLICT(user_id, game, week) DO UPDATE SET score = MAX(score, excluded.score), updated_at = excluded.updated_at"
-        ).bind(user.id, b.game, week, score, now).run();
-        const mine = await env.DB.prepare("SELECT score FROM scores WHERE user_id = ?1 AND game = ?2 AND week = ?3").bind(user.id, b.game, week).first();
-        const ahead = await env.DB.prepare("SELECT COUNT(*) AS c FROM scores WHERE game = ?1 AND week = ?2 AND score > ?3").bind(b.game, week, mine.score).first();
-        return reply({ accepted: true, score: mine.score, rank: ahead.c + 1 });
-      }
-
-      const onBoard = /^\/leaderboard\/([a-z0-9-]{1,32})$/.exec(path);
-      if (onBoard && request.method === "GET") {
-        const game = onBoard[1];
-        if (!SCORE_LIMITS[game]) return reply({ error: "not found" }, 404);
-        const week = weekStart(now);
-        const rows = (await env.DB.prepare(
-          "SELECT s.score AS score, u.nickname AS nickname FROM scores s JOIN users u ON u.id = s.user_id " +
-          "WHERE s.game = ?1 AND s.week = ?2 AND u.nickname IS NOT NULL ORDER BY s.score DESC, s.updated_at ASC LIMIT ?3"
-        ).bind(game, week, BOARD_SIZE).all()).results || [];
-        let me = null;
-        const user = await sessionUser();
-        if (user) {
-          const mine = await env.DB.prepare("SELECT score FROM scores WHERE user_id = ?1 AND game = ?2 AND week = ?3").bind(user.id, game, week).first();
-          if (mine) {
-            const ahead = await env.DB.prepare("SELECT COUNT(*) AS c FROM scores WHERE game = ?1 AND week = ?2 AND score > ?3").bind(game, week, mine.score).first();
-            me = { rank: ahead.c + 1, score: mine.score };
-          }
-        }
-        return reply({ week, entries: rows.map((r, i) => ({ rank: i + 1, nickname: r.nickname, score: r.score })), me }, 200, { "Cache-Control": "no-store" });
-      }
-
       if (path === "/me" && request.method === "GET") {
         const user = await sessionUser();
         if (!user) return reply({ error: "not signed in" }, 401);
@@ -1467,6 +1291,7 @@ export default {
         await env.DB.batch([
           env.DB.prepare("DELETE FROM sessions WHERE user_id = ?1").bind(user.id),
           env.DB.prepare("DELETE FROM progress WHERE user_id = ?1").bind(user.id),
+          // left over from the removed leaderboards; the table still holds old rows
           env.DB.prepare("DELETE FROM scores WHERE user_id = ?1").bind(user.id),
           env.DB.prepare("DELETE FROM users WHERE id = ?1").bind(user.id),
         ]);
@@ -1482,8 +1307,6 @@ export default {
 
   // The timer (cron): ticks every 15 minutes (a whisper is only made on the first tick of a 30-minute slot); one new whisper per slot (WHISPER_EVERY_MS), each ghost once a round, in a shuffled order.
   async scheduled(event, env, ctx) {
-    ctx.waitUntil(env.DB.prepare("DELETE FROM runs WHERE created_at < ?1").bind(event.scheduledTime - 2 * MAX_RUN_SECS * 1000).run().catch(() => {}));
-    ctx.waitUntil(pushStreaks(env, event.scheduledTime).catch(() => {}));
     ctx.waitUntil(
       makeWhisper(env, event.scheduledTime).then((w) => (w ? pushWhisper(env, { ghost: w.ghost, en: w.text.en, id: w.text.id }, event.scheduledTime).catch(() => {}) : null)).catch((err) =>
         logRequest(env, ctx, { _time: new Date().toISOString(), worker: "api", url: "cron:whisper", status: 500, error: String(err.message).slice(0, 120) })

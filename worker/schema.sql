@@ -21,7 +21,7 @@ CREATE INDEX IF NOT EXISTS sessions_user ON sessions(user_id);
 
 CREATE TABLE IF NOT EXISTS progress (
   user_id     TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
-  data        TEXT NOT NULL,               -- JSON: candles, plays, bond per ghost, best score per game
+  data        TEXT NOT NULL,               -- JSON: memory (a chat note per ghost); older rows also hold numbers from the removed games
   updated_at  INTEGER NOT NULL
 );
 
@@ -66,8 +66,8 @@ CREATE TABLE IF NOT EXISTS loves (
   PRIMARY KEY (whisper_n, device_hash)
 );
 
--- Weekly best score per player and game (the leaderboard). The week is the Monday it started, as YYYY-MM-DD (UTC).
--- Scores come from the browser, so the Worker only keeps ones that are plausible (see SCORE_LIMITS in worker/api.js).
+-- No longer used (the games were removed): weekly best score per player and game. The week is the Monday it started, as YYYY-MM-DD (UTC).
+-- Scores come from the browser. Deleting an account still removes its rows.
 CREATE TABLE IF NOT EXISTS scores (
   user_id     TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   game        TEXT NOT NULL,
@@ -78,14 +78,14 @@ CREATE TABLE IF NOT EXISTS scores (
 );
 CREATE INDEX IF NOT EXISTS scores_board ON scores(game, week, score DESC);
 
--- Finished runs: one row per run token, so a token can be used for one score only. Old rows are removed by the timer.
+-- No longer used: finished runs: one row per run token, so a token can be used for one score only.
 CREATE TABLE IF NOT EXISTS runs (
   nonce       TEXT PRIMARY KEY,
   user_id     TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   created_at  INTEGER NOT NULL
 );
 
--- Riddle answers judged by Gemini (Teka-Teki Gaib): one row per judged answer, for the daily caps per browser and in total.
+-- No longer used: riddle answers judged by Gemini (Teka-Teki Gaib): one row per judged answer, for the daily caps per browser and in total.
 CREATE TABLE IF NOT EXISTS riddle_log (
   device_hash TEXT NOT NULL,
   created_at  INTEGER NOT NULL
@@ -97,10 +97,10 @@ CREATE INDEX IF NOT EXISTS riddle_log_time ON riddle_log(created_at);
 CREATE TABLE IF NOT EXISTS push_subs (
   endpoint_hash TEXT PRIMARY KEY,
   endpoint      TEXT NOT NULL,
-  user_id       TEXT,                    -- set when the player was signed in (needed for streak reminders)
+  user_id       TEXT,                    -- set when the player was signed in 
   lang          TEXT NOT NULL DEFAULT 'id',
   created_at    INTEGER NOT NULL,
   last_sent     INTEGER NOT NULL DEFAULT 0,
-  last_streak   TEXT NOT NULL DEFAULT '',  -- the Jakarta date of the last streak reminder
+  last_streak   TEXT NOT NULL DEFAULT '',  -- no longer used (was for streak reminders)
   pending       TEXT
 );

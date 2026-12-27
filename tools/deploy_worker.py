@@ -16,7 +16,6 @@ entered in the Cloudflare dashboard, AXIOM_TOKEN (the request log) and INTERNAL_
 """
 import json
 import os
-import subprocess
 import sys
 import urllib.error
 import urllib.request
@@ -130,8 +129,6 @@ def main():
     if target not in TARGETS:
         sys.exit(f"Unknown Worker '{target}'. Use: {', '.join(TARGETS)}")
     cfg = read_config(target)
-    if target == "api":
-        subprocess.run([sys.executable, str(ROOT / "tools" / "sync_limits.py")], check=True)  # every game's score limits into api.js
     code_file = TARGETS[target][1]
     code = (ROOT / "worker" / code_file).read_text(encoding="utf-8")
     bindings = [

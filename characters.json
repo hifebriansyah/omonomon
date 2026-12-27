@@ -53,16 +53,6 @@
         ]
       },
       "statusId": "blak-blakan",
-      "bondGreetings": {
-        "en": [
-          "You came back. I counted. Do not make it weird.",
-          "Hm. You again. Sit. I will say something true, and you will pretend you did not flinch."
-        ],
-        "id": [
-          "Kamu balik. Aku ngitung, lho. Jangan dibikin aneh.",
-          "Hm. Kamu lagi. Duduk. Aku bakal ngomong jujur, kamu pura-pura nggak kaget."
-        ]
-      },
       "moods": {
         "en": [
           "hopping in circles",
@@ -122,16 +112,6 @@
         ]
       },
       "statusId": "sibuk, tapi dengerin",
-      "bondGreetings": {
-        "en": [
-          "You made it in. I have exactly one minute, so tell me everything slowly.",
-          "Shift is quiet. For now. Come in, mind the wet floor."
-        ],
-        "id": [
-          "Kamu dateng. Aku cuma punya satu menit, jadi cerita pelan-pelan aja.",
-          "Shift lagi tenang. Buat sekarang. Masuk aja, awas lantai basah."
-        ]
-      },
       "moods": {
         "en": [
           "between two rooms",
@@ -191,16 +171,6 @@
         ]
       },
       "statusId": "nggak ada yang abadi",
-      "bondGreetings": {
-        "en": [
-          "Oh, it is you. The air feels softer already.",
-          "I was just remembering something. Stay a while, and I will tell you about it."
-        ],
-        "id": [
-          "Oh, kamu. Udaranya langsung terasa lebih lembut.",
-          "Aku lagi inget sesuatu. Tinggal sebentar, nanti aku ceritain."
-        ]
-      },
       "moods": {
         "en": [
           "watching the petals fall",
@@ -260,16 +230,6 @@
         ]
       },
       "statusId": "penasaran sama kamu",
-      "bondGreetings": {
-        "en": [
-          "You are here! I heard a secret on the way and I am dying to trade.",
-          "Ooh, you came back. Quick, ask me anything. I know things."
-        ],
-        "id": [
-          "Kamu dateng! Aku denger rahasia tadi dan pengen banget tukeran.",
-          "Ooh, kamu balik. Cepet, tanya apa aja. Aku tau banyak hal."
-        ]
-      },
       "moods": {
         "en": [
           "listening at the branches",

@@ -1,6 +1,6 @@
 // Runs after `react-router build` (npm run build). Finishes build/client/ so it can be uploaded as it is:
 //   build/img              the pictures from `python3 tools/build_all.py`
-//   *.json                 characters.json, site.json, stories.json, games.json (merged with games.d/): the edge Worker reads
+//   *.json                 characters.json, site.json, stories.json: the edge Worker reads
 //                          /characters.json, and old saved pages fetched them
 //   manifest.webmanifest   start_url and scope follow BASE_PATH
 //   sitemap.xml, robots.txt, 404.html
@@ -14,7 +14,6 @@ import { join } from "node:path";
 import { getManifest } from "workbox-build";
 import { basePath } from "./base-path.ts";
 import { buildSitemapAndRobots } from "./sitemap.ts";
-import { loadGames } from "./site-paths.ts";
 
 const ROOT = new URL("..", import.meta.url).pathname;
 const OUT = join(ROOT, "build", "client");
@@ -43,9 +42,6 @@ cpSync(imgSrc, join(OUT, "build", "img"), { recursive: true });
 
 // ---- content JSON ----
 for (const name of ["characters.json", "site.json", "stories.json"]) cpSync(join(ROOT, name), join(OUT, name));
-const games = JSON.parse(readFileSync(join(ROOT, "games.json"), "utf8"));
-games.games = loadGames();
-write("games.json", JSON.stringify(games, null, 2));
 
 // ---- web app manifest ----
 const manifest = JSON.parse(readFileSync(join(ROOT, "manifest.webmanifest"), "utf8"));

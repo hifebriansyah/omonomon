@@ -9,10 +9,8 @@ import { type Character, characterById } from "~/lib/content";
 import { asset } from "~/lib/asset";
 import { useLang, localize } from "~/lib/lang";
 import { chatTime } from "~/lib/time";
-import { recordSocial } from "~/features/games/progress";
 import { useWhispersApi } from "./api";
 import { deviceId, forgetComment, myComments, nickname, rememberComment } from "./identity";
-import { useBadgeToast } from "./badge-toast";
 import type { WhisperComment } from "./types";
 
 const PENDING = -1; // the number of a comment still on its way
@@ -68,7 +66,6 @@ export function CommentPanel({ n, ghost, onCount, focusKey = 0 }: { n: number; g
   const { t } = useTranslation();
   const lang = useLang();
   const api = useWhispersApi();
-  const badgeToast = useBadgeToast();
   const [comments, setComments] = useState<WhisperComment[] | null>(null); // null: not loaded yet
   const [status, setStatus] = useState("");
   const [text, setText] = useState("");
@@ -131,7 +128,6 @@ export function CommentPanel({ n, ghost, onCount, focusKey = 0 }: { n: number; g
       const { status: code, data } = await api.request(`/whispers/${n}/comments`, { method: "POST", body: { text: said, nickname: author, device: deviceId() } });
       if (code === 200) {
         rememberComment(data.comment.n);
-        badgeToast(recordSocial("comments"));
         setMine((s) => new Set(s).add(data.comment.n));
         setComments((list) => [...(list || []).map((x) => (x === pending ? (data.comment as WhisperComment) : x)), data.reply as WhisperComment]);
         onCount(1); // the ghost's reply counts too

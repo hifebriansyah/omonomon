@@ -1,4 +1,4 @@
-// A short message near the bottom ("Bond level 3 with ...", "Quest done ..."). Several are shown one after the other, 3.2 s each.
+// A short message near the bottom ("Copied"). Several are shown one after the other, 3.2 s each.
 import { useEffect } from "react";
 import { create } from "zustand";
 

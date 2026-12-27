@@ -1,34 +1,15 @@
 // The player's account: Google sign-in, a session with the API Worker, and copying progress to and from it.
-// Everything is optional: without API_URL or GOOGLE_CLIENT_ID (lib/config.ts), or without signing in, the game saves in
+// Everything is optional: without API_URL or GOOGLE_CLIENT_ID (lib/config.ts), or without signing in, the app saves in
 // this browser only. The session token lives in localStorage (it is a random value; the API stores only its hash).
 // Nothing here touches the browser at import time, so pre-rendering can import it.
 
 import { config } from "~/lib/config";
 import { KEYS, getJson, remove, setJson, type Progress, type Session } from "~/lib/storage";
 import type { Lang } from "~/lib/content";
-import { load, merge, replace } from "~/features/games/progress";
-import { nickname } from "~/features/whispers/identity";
+import { load, merge, replace } from "./progress";
 import { readyRegistration } from "~/features/pwa/register";
 
 export type SessionUser = NonNullable<Session["user"]>;
-
-export interface RunResult {
-  accepted: boolean;
-  refused?: boolean;
-  rank?: number;
-  score?: number;
-  [k: string]: unknown;
-}
-
-export interface BoardEntry {
-  [k: string]: unknown;
-}
-
-export interface Board {
-  entries: BoardEntry[];
-  me: BoardEntry | null;
-  [k: string]: unknown;
-}
 
 // Google Identity Services and Cloudflare Turnstile, only the bits used here.
 interface GoogleId {
@@ -83,7 +64,7 @@ async function api<T = Record<string, unknown>>(path: string, { method = "GET", 
 async function sync(remote: Progress | null | undefined) {
   const merged = merge(load(), remote || {});
   replace(merged);
-  const { progress } = await api<{ progress: Progress }>("/progress", { method: "PUT", body: { progress: merged } });
+  const { progress } = await api<{ progress: Progress }>("/progress", { method: "PUT", body: { progress: { memory: merged.memory } } });
   replace(merge(load(), progress || {}));
 }
 
@@ -121,45 +102,13 @@ export async function deleteAccount(): Promise<void> {
   writeSession(null);
 }
 
-// A run starts: ask the API for a token. The Worker times the run between this call and the score, so the browser cannot
-// claim a length. Resolves to the token, or null for guests and when it did not work.
-export async function startRun(game: string): Promise<string | null> {
-  if (!accountsEnabled() || !signedIn()) return null;
-  try {
-    return (await api<{ token: string }>("/runs/start", { method: "POST", body: { game } })).token;
-  } catch {
-    return null;
-  }
-}
-
-// Put a finished run (its token from startRun) on this week's board.
-// Resolves to {accepted, rank, score}, or null for guests and when it did not work.
-export async function submitScore(game: string, score: number, token: string | null): Promise<RunResult | null> {
-  if (!token) return null;
-  try {
-    return await api<RunResult>("/scores", { method: "POST", body: { game, score, token, nickname: nickname() } });
-  } catch (err) {
-    return (err as ApiError).status === 422 ? { accepted: false, refused: true } : null;
-  }
-}
-
-// This week's board for one game: {entries, me} (me is null for guests), or null when it could not be loaded.
-export async function fetchBoard(game: string): Promise<Board | null> {
-  if (!config.API_URL) return null;
-  try {
-    return await api<Board>(`/leaderboard/${encodeURIComponent(game)}`);
-  } catch {
-    return null;
-  }
-}
-
-// After every game run, copy the new progress to the account (waits a moment so quick runs go out together).
+// After every change, copy the chat notes to the account (waits a moment so quick changes go out together).
 // useAccountSync() hands this to progress.ts onChange once the page is running in the browser.
 let timer: ReturnType<typeof setTimeout> | undefined;
 export function saveToAccount(p: Progress) {
   if (!accountsEnabled() || !signedIn()) return;
   clearTimeout(timer);
-  timer = setTimeout(() => api("/progress", { method: "PUT", body: { progress: p } }).catch(() => {}), 1500);
+  timer = setTimeout(() => api("/progress", { method: "PUT", body: { progress: { memory: p.memory } } }).catch(() => {}), 1500);
 }
 
 // Loads a script once, by its address.
@@ -219,8 +168,8 @@ export async function pushEnabled(): Promise<boolean> {
   }
 }
 
-// Ask permission, subscribe this browser and tell the API (signed in: it also links the browser to the account for streak
-// reminders). Resolves to "on", "denied" or "error".
+// Ask permission, subscribe this browser and tell the API (signed in: it also links the browser to the
+// account). Resolves to "on", "denied" or "error".
 export async function enablePush(lang: Lang): Promise<"on" | "denied" | "error"> {
   try {
     if ((await Notification.requestPermission()) !== "granted") return "denied";

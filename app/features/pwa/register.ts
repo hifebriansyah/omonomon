@@ -1,5 +1,5 @@
 // Registers the service worker (<BASE_PATH>sw.js, written by scripts/postbuild.ts from sw.template.js) so the app and its
-// games open without a network, and tells the page when a new version took over.
+// chats open without a network, and tells the page when a new version took over.
 // Skipped where workers are not available (plain http, older browsers) and outside the built site: `react-router dev`
 // has no sw.js, and Storybook never renders the real UpdatePrompt. Nothing runs at import time.
 

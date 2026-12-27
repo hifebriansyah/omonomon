@@ -21,9 +21,8 @@ export interface Speaker {
   fallback?: Localized<string[]>;
 }
 
-/** Extra context for Gemini, filled in by the page (the engine knows nothing about progress or accounts). */
+/** Extra context for Gemini, filled in by the page (the engine knows nothing about accounts). */
 export interface GeminiContext {
-  bond?: number; // how close the player is to this ghost (1 to 10); the Worker lets it colour her tone
   tod?: string; // the hour in Jakarta: the ghost's mood follows it
   memory?: string; // signed-in players: what she remembers about them
 }

@@ -272,7 +272,7 @@ const ERD = {
      "pk": false,
      "unique": false,
      "default": null,
-     "note": "JSON: candles, plays, bond per ghost, best score per game"
+     "note": "JSON: memory (a chat note per ghost); older rows also hold numbers from the removed games"
     },
     {
      "name": "updated_at",
@@ -547,7 +547,7 @@ const ERD = {
   },
   {
    "name": "scores",
-   "note": "Weekly best score per player and game (the leaderboard). The week is the Monday it started, as YYYY-MM-DD (UTC). Scores come from the browser, so the Worker only keeps ones that are plausible (see SCORE_LIMITS in worker/api.js).",
+   "note": "No longer used (the games were removed). Weekly best score per player and game (the leaderboard). The week is the Monday it started, as YYYY-MM-DD (UTC). Scores come from the browser, so the Worker only keeps ones that are plausible (see SCORE_LIMITS in worker/api.js).",
    "indexes": [
     "scores_board ON scores(game, week, score DESC)"
    ],
@@ -601,7 +601,7 @@ const ERD = {
   },
   {
    "name": "runs",
-   "note": "Finished runs: one row per run token, so a token can be used for one score only. Old rows are removed by the timer.",
+   "note": "No longer used (the games were removed). Finished runs: one row per run token, so a token can be used for one score only. Old rows are removed by the timer.",
    "indexes": [],
    "columns": [
     {
@@ -635,7 +635,7 @@ const ERD = {
   },
   {
    "name": "riddle_log",
-   "note": "Riddle answers judged by Gemini (Teka-Teki Gaib): one row per judged answer, for the daily caps per browser and in total.",
+   "note": "No longer used (the games were removed). Riddle answers judged by Gemini (Teka-Teki Gaib): one row per judged answer, for the daily caps per browser and in total.",
    "indexes": [
     "riddle_log_time ON riddle_log(created_at)"
    ],
@@ -690,7 +690,7 @@ const ERD = {
      "pk": false,
      "unique": false,
      "default": null,
-     "note": "set when the player was signed in (needed for streak reminders)"
+     "note": "set when the player was signed in"
     },
     {
      "name": "lang",
@@ -726,7 +726,7 @@ const ERD = {
      "pk": false,
      "unique": false,
      "default": "''",
-     "note": "the Jakarta date of the last streak reminder"
+     "note": "No longer used (was for streak reminders)"
     },
     {
      "name": "pending",

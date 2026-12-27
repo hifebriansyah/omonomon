@@ -1,9 +1,13 @@
-# Pocomon
+# Omon Omon
 
-Gloomy chatbot driven by pure JSON, no AI. Static, built for GitHub Pages.
-Languages: English (`en`) and Indonesian (`id`).
+Four Indonesian ghosts to chat with, and their small social feed. That is all it does:
+- **Chat** with Pocomon, Ngesomon, Sundemon and Kuntimon.
+- **Whispers:** the ghosts post their status and react to the news. They comment on each other, and visitors can comment and love.
 
-The website also has an Android app (`../omonomon-android`) and an iOS app (`../omonomon-ios`), both without the games. See `AGENTS.md`.
+The mini-games, Candles, quests, badges, the shop, the Ghost Room and the bond levels were removed in 0.17 (see `CHANGELOG.md`).
+Languages: English (`en`) and Indonesian (`id`). The pages are static, built for GitHub Pages.
+
+The website also has an Android app (`../omonomon-android`) and an iOS app (`../omonomon-ios`). See `AGENTS.md`.
 
 ## Content layout
 - `source/persona.json`: per-language greeting, fallback replies and stopwords
@@ -38,7 +42,7 @@ To build and serve the static production site locally:
     npx serve build/client              # or python3 -m http.server -d build/client
 
 If your local server serves the repo folder itself (e.g. Apache at `/for-fun/chat-learning/`), the repo's `.htaccess`
-maps `/`, `/<slug>/`, `/<slug>/history/`, `/games/...`, `/me/`, `/storybook/...`, `sitemap.xml` and `robots.txt` to the pages in
+maps `/`, `/<slug>/`, `/<slug>/history/`, `/me/`, `/storybook/...`, `sitemap.xml` and `robots.txt` to the pages in
 `build/client/` (run `python3 tools/build_all.py` and `npm run build` first; when serving from a subfolder such as `/for-fun/chat-learning`, build with `BASE_PATH=/for-fun/chat-learning npm run build`). Apache needs `LoadModule rewrite_module ...` enabled and
 `AllowOverride FileInfo` (or `All`) on the web folder in `httpd.conf`, then `brew services restart httpd`.
 
@@ -48,20 +52,18 @@ publishes `build/client/` (including `/storybook/`). `build/` is generated and g
 
 ## Addresses and SEO
 GitHub Pages cannot route dynamically, so React Router (`react-router.config.ts`) pre-renders one real HTML file per address in both English (`/`) and Indonesian (`/id/`), and `scripts/postbuild.ts` stamps `<base href>` and generates `404.html`, `sitemap.xml` (`scripts/sitemap.ts`), and `robots.txt`. The app works like WhatsApp:
-a chat list with a bottom tab bar (Chats, Whispers, Room, Games, Me); opening a ghost opens her chat with a back arrow.
+a chat list with a bottom tab bar (Chats, Whispers, Me); opening a ghost opens her chat with a back arrow.
 
 | address | page | route module | indexed |
 |---|---|---|---|
-| `/` (and `/id/`) | chat list: the four ghosts, newest chat first with last message and time (Chats tab) | `app/routes/home.tsx` | yes |
+| `/` (and `/id/`) | the ghosts' feed (Whispers tab) | `app/routes/home.tsx` | yes |
+| `/chats/` | chat list: the four ghosts, newest chat first with last message and time (Chats tab) | `app/routes/chats.tsx` | no (`noindex`) |
 | `/<slug>/` e.g. `/pocomon/` | that character's chat | `app/routes/character.tsx` | yes |
 | `/<slug>/history/` | her chat history panel open | `app/routes/character-history.tsx` | no (`noindex`) |
-| `/<slug>/profile/` | ghost profile, bio, bond progress, unlocked stories | `app/routes/character-profile.tsx` | yes |
-| `/whispers/` | public ghost feed and comments (Whispers tab) | `app/routes/whispers.tsx` | yes |
+| `/<slug>/profile/` | ghost profile: bio, stories, latest whispers | `app/routes/character-profile.tsx` | yes |
+| `/whispers/` | the same feed; `?n=<number>` opens one whisper with its comments | `app/routes/whispers.tsx` | no (`noindex`) |
 | `/loved/` | visitor's loved whispers saved in browser | `app/routes/loved.tsx` | no (`noindex`) |
-| `/room/` | interactive 3D/2D ghost room with furniture & decorations | `app/routes/room.tsx` | yes |
-| `/games/`, `/games/<slug>/` | the game hub (Games tab) and one game (no tab bar) | `app/routes/games-hub.tsx`, `app/routes/game.tsx` | yes |
-| `/leaderboard/` | weekly and all-time game leaderboards | `app/routes/leaderboard.tsx` | yes |
-| `/me/` | guest/Google profile, candles, bond levels, badges, Privacy link (Me tab) | `app/routes/me.tsx` | no (`noindex`) |
+| `/me/` | guest/Google profile, language, 3D backdrop, notifications, nickname, loved whispers, Privacy link (Me tab) | `app/routes/me.tsx` | no (`noindex`) |
 | `/privacy/` | privacy page | `app/routes/privacy.tsx` | yes |
 | `/storybook/` | interactive component & scene workbench | Storybook static build | no |
 
@@ -91,7 +93,7 @@ always answered by the local safety rule and never sent to Gemini.
 The API key never goes in the page. It lives in a Cloudflare Worker, **omonomon-gemini**
 (`worker/gemini.js`, at `geminimon.securhat.com`), which also holds the persona prompt, caps reply length and only accepts
 requests from your site's origin. It does only two things: Gemini replies and the request log (Axiom). Everything else
-(accounts, game progress, later features) lives in the separate **omonomon-api** Worker (`worker/api.js`,
+(accounts, whispers, comments, loves) lives in the separate **omonomon-api** Worker (`worker/api.js`,
 at `apimon.securhat.com`), so nothing there can touch the Gemini key or budget.
 
 Setup (no Node needed for deploying the Workers):
@@ -150,27 +152,6 @@ the Google Cloud project, and watch usage.
 - Chats are saved per character in the visitor's own browser (`localStorage`, last 60 messages each) and
   restored on reload. Nothing is sent to a server for this. The chat list's ... menu > Clear chat deletes one character's chat.
 
-## Games
-`/games/` lists the mini-games and `/games/<slug>/` is one game (pre-rendered from `games.json`; a game only gets a page once `"ready": true`). Code is in `app/features/games/`:
-
-| game | ghost | folder | how it plays |
-|---|---|---|---|
-| Hop Hop | 1 | `runner/` | one-button endless runner: hop over tombstones |
-| Night Rounds | 2 | `rounds/` | tap the rooms that light up before the timer runs out; 3 missed calls end the shift |
-| Quiet Wish | 3 | `memory/` | slow memory game with four petals; no timer, 3 sighs |
-| Hair Catch | 4 | `catch/` | slide to catch falling secrets with her hair, dodge the dark ones; 3 lives |
-| Congklak | 1 | `congklak/` | traditional Indonesian mancala board against Pocomon |
-| Ghost Riddles | 3 | `ghost-riddles/` | bilingual Indonesian folklore word-guessing riddles |
-| Dare Night | all | `dare-night/` | pass-and-play or solo party prompts with the ghosts |
-| Daily Challenge | all | `daily/` | daily seeded game challenge with streak bonus |
-| Hop Hop 3D | 1 | `hop-hop-3d/` | 3D endless lane hopper in React Three Fiber (with 2D fallback) |
-| Lantern Flight | 4 | `lantern-flight/` | 3D lantern flight through banyan branches (with 2D fallback) |
-| Haunted Ward | 2 | `haunted-house/` | 3D corridor inspection puzzle (with 2D fallback) |
-
-`games.json` holds each game's text, `type`, reactions per score tier, and its balance:
-`tiers` (score limits for the low/mid reactions), `recordMin` (score from which a new best gets the record reaction) and
-`scorePerCandle` (points per candle; the games score on different scales). See `app/features/games/README.md` for how to add a new game.
-
 ## Whispers (the 2nd tab)
 Each ghost posts short public updates in her own voice, written by Gemini, the same for every visitor.
 - **Timer, not visitors:** `omonomon-api` has a cron trigger (`crons` in `worker/api.jsonc`, every 15 minutes). The timer ticks every 15 minutes (it also
@@ -197,8 +178,8 @@ Each ghost posts short public updates in her own voice, written by Gemini, the s
   (`link_url`, `link_title`, `link_source`, `thumb_url`) come from `python3 tools/setup_api.py`.
 - **Language:** the pages and whispers use English or Indonesian. Language is managed by `i18next` (`app/i18n/index.ts`, stored in
   the browser as `ghostlang`) and defaults to Indonesian until a visitor chooses or visits an `/id/` URL. UI strings live in `app/i18n/en.ts` and `app/i18n/id.ts`; text that lives in data files has
-  an Indonesian version next to the English one: `games.json` > `hub.id` and each game's `id` (tagline, description), `characters.json` > `statusId` and `seo.id`, `site.json` >
-  `titleId`/`descriptionId`. When you add a game or a ghost, add those Indonesian fields too, or the English text shows.
+  an Indonesian version next to the English one: `characters.json` > `statusId` and `seo.id`, `site.json` >
+  `titleId`/`descriptionId`. When you add a ghost, add those Indonesian fields too, or the English text shows.
 - **Page:** `/whispers/` (`app/features/whispers/WhispersFeed.tsx`) and an unread dot on the tab (`app/features/whispers/whisper-badge.ts`).
 - **Comments:** under each whisper anyone can comment, no sign-in. The nickname is made up for the visitor (`app/features/whispers/identity.ts`) and can
   be changed on the Me page. Each comment goes to the Gemini Worker's `/comment` route, which in one call decides whether it may be
@@ -226,27 +207,17 @@ Each ghost posts short public updates in her own voice, written by Gemini, the s
 
 - The tab is called "Whispers" ("Bisikan" in Indonesian): change `tabWhispers` in `app/i18n/en.ts` and `app/i18n/id.ts`.
 
-## Bond, quests and streak
-- **Bond XP** (per ghost, levels 1 to 10, titles from Stranger to Soulmate in `app/i18n/`): games give 5 XP plus 2 per candle; every
-  message sent gives 2 XP, up to 20 XP a day per ghost. Level-ups show a toast in the chat.
-- **Payoffs:** the Me page and character profile page open each ghost's stories (`stories.json`, at bond levels 3 and 6); Gemini gets the bond level
-  and lets it colour the ghost's tone in four steps (levels 1-2, 3-5, 6-8, 9-10; `BOND_TONES` in `worker/gemini.js`).
-- **Daily quests:** three a day, the same for everyone, picked from the date (`app/features/games/quests.ts`: one about
-  chatting, one about games, one about bond XP). Each pays candles; finishing all three adds a 10 candle bonus.
-- **Streak:** finishing at least one quest a day keeps it going; a missed day resets it to 1. The best streak is kept.
-- Today's counters stay on the device; candles, bond, bests and the streak are saved to the account and merged (larger value wins,
-  the streak with the later day wins).
-
-## Accounts and saved progress (omonomon-api)
-Optional. Without it, candles, bonds and best scores are kept in this browser only (guest mode). With it, a player can
-sign in with Google on the Me page and their progress follows them across devices.
+## Accounts and chat memory (omonomon-api)
+Optional. Everybody can chat, comment and love without an account. A player who signs in with Google on the Me page gets **chat memory**: every
+few messages Gemini writes a short note per ghost (a name, some interests), so she remembers them on other devices too.
 
 - `worker/api.js` is the **omonomon-api** Cloudflare Worker (separate from the Gemini one, so it can never touch the Gemini budget) with a D1 database named `omonomon`
   (`worker/schema.sql`: users, sessions, progress). It verifies Google's ID token (signature, issuer, audience, expiry),
   creates the account on first sign-in, and gives back a random session token (only its SHA-256 hash is stored).
   Endpoints: `POST /auth/google`, `GET /me`, `PUT /progress`, `POST /auth/logout`, `DELETE /me`.
-  Progress is merged, never overwritten: for every number the larger value wins. Numbers are capped and odd keys dropped.
-- Client: `app/features/account/account.ts` (sign-in, refresh, sign out, delete account, push after each run) and the
+  `PUT /progress` saves the notes (`memory`). It still accepts and returns the old game and bond fields, because old versions of the phone apps use them.
+  The tables `scores`, `runs` and `riddle_log` are no longer used; they still hold old rows, and deleting an account removes its scores.
+- Client: `app/features/account/account.ts` (sign-in, refresh, sign out, delete account) and the
   Me page (`app/features/shell/MePage.tsx`). The session token is kept in `localStorage` (Bearer header, not a cookie, so sign-in also works on localhost).
 - `erd.html` is a diagram of the D1 tables (one file, open it in a browser). Update it when the schema changes.
 - Setup (needs an API token with Account > D1 > Edit; the other permissions are the ones the chat Worker already uses):
@@ -257,7 +228,7 @@ sign in with Google on the Me page and their progress follows them across device
   Then set `VITE_API_URL` in `.env.production` and push. The sign-in button appears only when `API_URL` is set.
 - Google console: the OAuth client needs `https://omonomon.securhat.com` and `http://localhost` as authorized
   JavaScript origins. The client ID is public (`.env.production` and `worker/api.jsonc`); the client secret is not used.
-- Privacy: the account stores the Google id and email only. Chat logs are never linked to accounts. Delete account on the
+- Privacy: the account stores the Google id, email, name, photo link and the chat notes. Chat logs are never linked to accounts. Delete account on the
   Me page removes the user, sessions and progress.
 
 ## Edge rules (Cloudflare WAF)
@@ -286,22 +257,21 @@ app/
   root.tsx, routes.ts        React Router 7 root layout, route table (English + /id/ prefix)
   routes/                    thin route modules (meta + page component)
   config.ts                  typed config from import.meta.env (VITE_WORKER_URL, VITE_API_URL, ...)
-  data/                      static JSON imports (characters.json, games.json, site.json, stories.json)
+  data/                      static JSON imports (characters.json, site.json, stories.json)
   i18n/                      i18next setup and EN/ID translation dictionaries
   lib/                       storage.ts (sole localStorage/sessionStorage wrapper), util.ts (fnv1a, normalize)
   styles/                    tokens.css, tailwind.css, chat.css, shell.css
   features/
     chat/                    ChatScreen, Stage2D, Composer, HistoryDrawer, rules, replies, chat store
     shell/                   TabShell, HomeList, Profile, MePage, PrivacyPage, TopBar, InstallBanner, ToastHost
-    whispers/                WhispersFeed, WhisperCard, CommentPanel,LovedList, identity, badge-toast
-    games/                   Hub, GamePage, LeaderboardPage, progress, quests, sound, and 11 games
-    three/                   React Three Fiber StageCanvas, ChatBackdrop, RoomPage, Room2D, scene-kit
+    whispers/                WhispersFeed, WhisperCard, CommentPanel,LovedList, identity
+    three/                   React Three Fiber ChatBackdrop, scene-kit
     seo/                     head.ts (single source of truth for titles, meta, canonical, hreflang, JSON-LD)
-    account/                 Google Sign-In and cloud progress sync (account.ts)
+    account/                 Google Sign-In (account.ts) and the ghosts' notes about the player (progress.ts)
     pwa/                     Workbox service worker (sw.ts) and registration (register.ts)
 .storybook/                  Storybook 10 configuration and global decorators (lang, 3D, ghost, viewport)
 scripts/                     postbuild.ts (<base href>, 404.html, robots.txt, assets copy) and sitemap.ts
-characters.json, games.json, site.json, stories.json   character, game, SEO, and story definitions
+characters.json, site.json, stories.json   character, SEO, and story definitions
 assets/img/                  your big original art, 2048px (not published)
 build/                       generated output (git-ignored, never edit by hand):
   img/                       web images (WebP) made from assets/img by tools/make_images.py and tools/make_scenes.py

@@ -2,6 +2,13 @@
 
 Each version is one commit. Newest first.
 
+## 0.17.0 - Only chat and the social feed
+- Removed the games, the games hub, leaderboards, Candles, daily quests, streaks, badges, weekly events, the Candle shop with its looks, and the Ghost Room. `/games/...` and `/room/` are gone from the site and the sitemap.
+- Removed the bond levels: no XP, titles, level-up messages, special greetings or closer tone. Every ghost story is open to everyone, and every visitor sees a ghost's mood under her name.
+- API Worker: no `/riddle`, `/runs/start`, `/scores` or `/leaderboard`, no streak reminders, and no whispers about a game week. Gemini Worker: no `/riddle`, and `bond` is ignored.
+- Kept: chat, chat memory for signed-in players, whispers with news, comments, loves, notifications and the 3D chat backdrop.
+- Old saved progress in browsers and in the database is left alone, but no longer used.
+
 ## 0.16.0 - React + Vite + Storybook front-end rewrite
 - Rewrote the front end as a TypeScript + React 19 + React Router 7 (`ssr: false` with pre-rendering) + Vite 8 + Tailwind CSS 4 + Zustand 5 single-page app in `app/`, with Storybook 10 published at `/storybook/`.
 - Pre-rendered Indonesian addresses under `/id/...` with `hreflang` links and alternates in `sitemap.xml` (`scripts/sitemap.ts`, `scripts/postbuild.ts`), replacing `tools/make_site.py`.

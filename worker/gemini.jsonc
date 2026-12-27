@@ -19,7 +19,9 @@
     "REACTION_MODEL": "gemini-3.5-flash-lite",
     // Who writes those comments and replies: "gemini" (REACTION_MODEL above) or "quran" (free quran-gpt.netlify.app, no key).
     // Switch here, then run: python3 tools/deploy_worker.py
-    "REACTION_PROVIDER": "quran"
+    "REACTION_PROVIDER": "quran",
+    // Who answers in the chat with a ghost: "gemini" or "quran" (same switch, same deploy).
+    "CHAT_PROVIDER": "quran"
   },
   // Secrets are never in the repo. GEMINI_API_KEY: enter it in the Cloudflare dashboard (Worker > Settings >
   // Variables and Secrets). AXIOM_TOKEN: put it in .env and the deploy script sets it. Deploys keep both.

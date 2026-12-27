@@ -33,7 +33,7 @@ body:has(.chat-page) { height: 100vh; height: var(--app-h, 100dvh); min-height: 
   margin-left: -14px;
 }
 .chat-bubble::after {
-  border-color: var(--bubble-bg, #fff) transparent transparent transparent;
+  border-color: #fff transparent transparent transparent;
   border-width: 19px 11px 0 11px;
   bottom: -17px;
   margin-left: -11px;

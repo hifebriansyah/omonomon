@@ -1,5 +1,5 @@
 {
-  // The general API Worker (worker/api.js): accounts and saved game progress today, more later. Separate from the
+  // The general API Worker (worker/api.js): accounts, whispers, comments and loves. Separate from the
   // Gemini Worker so nothing here can touch the Gemini key or budget. Deployed by: python3 tools/deploy_worker.py api
   "name": "omonomon-api",
   "main": "api.js",

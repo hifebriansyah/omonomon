@@ -6,7 +6,6 @@ import { Link, useLocation, useNavigate } from "react-router";
 import { Avatar } from "~/components/Avatar";
 import { useHydrated } from "~/components/ClientOnly";
 import { Icon } from "~/components/Icon";
-import { levelOf, useProgress } from "~/features/games/progress";
 import { canUse3D } from "~/features/three/kit";
 import { is3dEnabled } from "~/features/three/prefs3d";
 import { ThreeBoundary } from "~/features/three/ThreeBoundary";
@@ -17,6 +16,7 @@ import { characterSeo } from "~/lib/head";
 import { localize, useLang } from "~/lib/lang";
 import type { ChatMessage } from "~/lib/storage";
 import { dayKey, dayLabel, timeFormat } from "~/lib/time";
+import { todOf } from "~/lib/tod";
 import { pick } from "~/lib/util";
 import { asChat, selectCharacter, sendMessage, startChat, useChat } from "./chat-store";
 import "./chat.css";
@@ -25,7 +25,6 @@ import { saveMode } from "./history-store";
 
 const LazyBackdrop = lazy(() => import("~/features/three/ChatBackdrop"));
 
-const MOOD_LEVEL = 4;
 const moodPick: Record<string, string> = {};
 const FONT_STEPS = [1.15, 1.05, 0.96, 0.88, 0.8, 0.74]; // rem
 const LONG_REPLY_CHARS = 90;
@@ -47,7 +46,6 @@ export function ChatScreen({
   const hydrated = useHydrated();
   const location = useLocation();
   const navigate = useNavigate();
-  const progress = useProgress();
   const chatChar = asChat(character);
 
   const routeHistory = /\/history\/?$/.test(location.pathname);
@@ -96,7 +94,7 @@ export function ChatScreen({
     prevBotCountRef.current = 0;
     setHeroAnim("swap");
     const moods = chatChar.moods?.[lang] || chatChar.moods?.en;
-    if (moods?.length && levelOf(progress.bond[character.id] || 0) >= MOOD_LEVEL) {
+    if (moods?.length) {
       moodPick[character.id] ||= pick(moods);
       setMood(moodPick[character.id]);
     } else {
@@ -122,6 +120,9 @@ export function ChatScreen({
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [character.id, lang]);
+
+  // The hour in Jakarta darkens the stage a little (data-tod, see app.css).
+  useEffect(() => document.documentElement.setAttribute("data-tod", todOf()), [character.id]);
 
   // Remember whether the visitor left the chat in history view or on stage.
   useEffect(() => {
@@ -238,7 +239,7 @@ export function ChatScreen({
   const profilePath = `${stagePath}profile/`;
   const homePath = localize("/chats/", lang);
 
-  const show3d = hydrated && canUse3D() && is3dEnabled() && !progress.equipped.stage;
+  const show3d = hydrated && canUse3D() && is3dEnabled();
 
   const historyItems = useMemo(() => {
     const chatStart = log.find((m) => m.t != null)?.t ?? null;
@@ -276,7 +277,7 @@ export function ChatScreen({
           <Icon as={ArrowLeft} strokeWidth={2.4} className="size-[1.6em]" />
         </Link>
         <Link to={profilePath} className="flex min-w-0 flex-1 items-center gap-1.5 text-inherit no-underline">
-          <Avatar character={character} frame className="size-11" />
+          <Avatar character={character} className="size-11" />
           <div className="min-w-0 flex-1">
             <h1 className="m-0 text-[1.05rem] leading-[1.2]">{character.name}</h1>
             <p className="m-0 truncate text-[0.78rem] text-muted">{statusText}</p>
@@ -320,7 +321,7 @@ export function ChatScreen({
         <div
           aria-hidden="true"
           onClick={skipTyping}
-          className={`chat-bubble relative mb-[26px] max-w-[94%] flex-none border-[3px] border-ink bg-[var(--bubble-bg,#fff)] px-[18px] py-3.5 text-center font-comic text-[1.15rem] leading-[1.35] text-[var(--bubble-ink,#14151a)] shadow-[5px_5px_0_#14151a] ${isPending ? "cursor-default" : "cursor-pointer"}`}
+          className={`chat-bubble relative mb-[26px] max-w-[94%] flex-none border-[3px] border-ink bg-white px-[18px] py-3.5 text-center font-comic text-[1.15rem] leading-[1.35] text-ink shadow-[5px_5px_0_#14151a] ${isPending ? "cursor-default" : "cursor-pointer"}`}
         >
           <p ref={bubbleTextRef} className="chat-bubble-text m-0 overflow-y-auto [overflow-wrap:anywhere] [scrollbar-width:thin]">
             {isPending ? (

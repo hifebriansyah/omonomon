@@ -2,7 +2,7 @@
 // kept in the player's progress, so it follows the account across devices. Guests have no memory. The note is sent along with
 // each chat request (see engine/replies.ts); the Worker treats it as background only.
 import { accountsEnabled, signedIn } from "~/features/account/account";
-import { load, saveProgress } from "~/features/games/progress";
+import { load, saveProgress } from "~/features/account/progress";
 import { config } from "~/lib/config";
 import type { Turn } from "./engine/types";
 
@@ -10,7 +10,7 @@ const EVERY = 8; // user messages between two updates of the note
 const counts: Record<string, number> = {};
 const busy: Record<string, boolean> = {};
 
-export const memoryOf = (charId: string): string => (accountsEnabled() && signedIn() ? load().memory?.[charId] || "" : "");
+export const memoryOf = (charId: string): string => (accountsEnabled() && signedIn() ? load().memory[charId] || "" : "");
 
 /** Call after every message the player sends. `history` is the chat so far. */
 export async function maybeUpdateMemory(charId: string, history: readonly Turn[]) {
@@ -28,7 +28,7 @@ export async function maybeUpdateMemory(charId: string, history: readonly Turn[]
     const { memory } = (await res.json()) as { memory?: unknown };
     if (typeof memory !== "string" || !memory.trim()) return;
     const p = load();
-    p.memory = { ...(p.memory || {}), [charId]: memory.slice(0, 400) };
+    p.memory = { ...p.memory, [charId]: memory.slice(0, 400) };
     saveProgress(p);
   } catch {
   } finally {

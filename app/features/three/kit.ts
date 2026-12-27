@@ -1,5 +1,5 @@
-// The 3D check every 3D feature runs before it loads three.js. This file must never import three: the chat page, the games
-// and the Ghost Room call canUse3D() up front and only then lazy-load the scene (scene-kit.tsx and the scenes import three).
+// The 3D check every 3D feature runs before it loads three.js. This file must never import three: the chat page
+// calls canUse3D() up front and only then lazy-load the scene (scene-kit.tsx and the scenes import three).
 //
 //   if (!canUse3D()) { /* show the 2D version */ }
 //   else { /* <Suspense><LazyScene /></Suspense>, inside a <ThreeBoundary> that falls back to 2D if WebGL still fails */ }
@@ -22,7 +22,7 @@ function hasWebGL2(): boolean {
 }
 
 // True when this device can show the 3D version: WebGL2 works, the player has not asked to save data or reduce motion, and the
-// device is not a very low-end one. Games fall back to their 2D version otherwise. Always false during pre-render.
+// device is not a very low-end one. The chat keeps its flat stage otherwise. Always false during pre-render.
 export function canUse3D(): boolean {
   if (typeof window === "undefined" || typeof document === "undefined") return false;
   try {

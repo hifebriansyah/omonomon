@@ -1,5 +1,7 @@
 # Big-bang refactor: React + Vite + Storybook
 
+> History: this is the plan of the React rewrite (0.16). The games, the Ghost Room and the bond it describes were removed in 0.17.
+
 Plan for rewriting the Omon Omon front end as a React single-page app. Written 2026-10-31, checked against the repo
 the same day.
 

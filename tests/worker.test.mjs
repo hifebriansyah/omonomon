@@ -1,13 +1,7 @@
 // Pure functions of the API Worker. Run: node --test tests/*.test.mjs
 import test from "node:test";
 import assert from "node:assert/strict";
-import { cleanProgress, mergeProgress, weekStart, sameSecret, parseFeed, parsePubDate, linkKey, titleKey, fitsWhisper } from "../worker/api.js";
-
-test("weekStart is the Monday of the week (UTC)", () => {
-  assert.equal(weekStart(Date.UTC(2026, 9, 25)), "2026-10-19"); // a Sunday
-  assert.equal(weekStart(Date.UTC(2026, 9, 26)), "2026-10-26"); // a Monday
-  assert.equal(weekStart(Date.UTC(2026, 9, 19, 23, 59)), "2026-10-19");
-});
+import { cleanProgress, mergeProgress, sameSecret, parseFeed, parsePubDate, linkKey, titleKey, fitsWhisper } from "../worker/api.js";
 
 test("sameSecret", () => {
   assert.equal(sameSecret("abc", "abc"), true);

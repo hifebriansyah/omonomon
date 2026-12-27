@@ -20,7 +20,6 @@ async function askGemini(c: Speaker, text: string, ctx: GeminiContext): Promise<
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         character: c.id,
-        bond: ctx.bond,
         tod: ctx.tod,
         memory: ctx.memory || undefined,
         messages: [...history.slice(-config.HISTORY_TURNS), { role: "user", text }],

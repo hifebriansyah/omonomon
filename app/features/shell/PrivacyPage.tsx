@@ -3,7 +3,7 @@ import { Link } from "react-router";
 import { site } from "~/lib/content";
 import { localize, useLang } from "~/lib/lang";
 
-const UPDATED = "2026-10-31";
+const UPDATED = "2026-12-26";
 const H2 = "mt-7 mb-1.5 text-[1.1rem] font-bold text-text";
 const TH = "border-b border-[#2c2f38] px-2 py-1.5 text-left align-top font-bold text-text";
 const TD = "border-b border-[#2c2f38] px-2 py-1.5 text-left align-top text-soft";
@@ -60,38 +60,23 @@ export function PrivacyPage() {
             </tr>
             <tr>
               <td className={TD}>Masuk dengan Google: ID akun Google, alamat email, nama, dan tautan foto profil</td>
-              <td className={TD}>Mengenalimu dan menyimpan progres permainanmu</td>
+              <td className={TD}>Mengenalimu dan menyimpan ingatan para hantu tentangmu</td>
               <td className={TD}>Database kami, sampai kamu menghapus akunmu.</td>
-            </tr>
-            <tr>
-              <td className={TD}>Progres permainan (skor, lilin, level ikatan, lencana, rentetan)</td>
-              <td className={TD}>Menyimpan progresmu</td>
-              <td className={TD}>Browsermu, dan database kami jika kamu masuk.</td>
             </tr>
             <tr>
               <td className={TD}>Ingatan obrolan (saat masuk): catatan singkat per hantu yang ditulis oleh Gemini dari pesan terakhirmu</td>
               <td className={TD}>Agar hantu mengingatmu di berbagai perangkat</td>
-              <td className={TD}>Browsermu dan database kami bersama progresmu. Dihapus bersama akunmu.</td>
-            </tr>
-            <tr>
-              <td className={TD}>Jawaban teka-teki di Teka-Teki Gaib serta hash ID browser</td>
-              <td className={TD}>Gemini menilai jawaban; hash menjaga batas harian</td>
-              <td className={TD}>Dikirim ke Gemini; hash disimpan selama 2 hari.</td>
+              <td className={TD}>Browsermu dan database kami. Dihapus bersama akunmu.</td>
             </tr>
             <tr>
               <td className={TD}>Notifikasi (jika diaktifkan): alamat push browser, bahasa, dan tautan ke akunmu</td>
-              <td className={TD}>Memberitahumu saat hantu berbisik atau rentetanmu hampir berakhir (maksimal sekali sehari)</td>
+              <td className={TD}>Memberitahumu saat hantu berbisik (maksimal sekali sehari)</td>
               <td className={TD}>Database kami, sampai kamu mematikan notifikasi di halaman Aku.</td>
             </tr>
             <tr>
               <td className={TD}>Error skrip dari browsermu: pesan error, file, baris, alamat halaman, dan jenis browser</td>
               <td className={TD}>Menemukan dan memperbaiki bug</td>
               <td className={TD}>Log permintaan (Axiom), 30 hari.</td>
-            </tr>
-            <tr>
-              <td className={TD}>Papan peringkat mingguan (saat masuk): nama panggilan dan skor terbaikmu minggu ini</td>
-              <td className={TD}>Menampilkan 20 besar mingguan</td>
-              <td className={TD}>Database kami. Nama panggilan dan skor bersifat publik dan dihapus bersama akunmu.</td>
             </tr>
           </tbody>
         </table>
@@ -123,7 +108,7 @@ export function PrivacyPage() {
 
         <h2 className={H2}>Masuk dengan Google</h2>
         <p>
-          Jika kamu masuk, kami menerima ID akun Google, alamat email, nama, dan tautan foto profilmu dari Google. Kami hanya menggunakannya untuk masuk dan menyimpan progresmu.
+          Jika kamu masuk, kami menerima ID akun Google, alamat email, nama, dan tautan foto profilmu dari Google. Kami hanya menggunakannya untuk masuk dan menyimpan ingatan obrolanmu.
         </p>
 
         <h2 className={H2}>Cookie</h2>
@@ -135,7 +120,7 @@ export function PrivacyPage() {
         <ul className="pl-5">
           <li>Hapus obrolan tersimpan kapan saja dari menu daftar obrolan atau dengan menghapus data situs di browsermu.</li>
           <li>Kamu dapat meminta kami mengakses, memperbaiki, atau menghapus data tentangmu.</li>
-          <li>Menghapus akunmu di halaman Aku akan menghapus profil, progres, lencana, dan skor papan peringkatmu dari server kami.</li>
+          <li>Menghapus akunmu di halaman Aku akan menghapus profil dan ingatan obrolanmu dari server kami, juga sisa progres dan skor dari game yang dulu ada di sini.</li>
         </ul>
 
         {email && (
@@ -206,38 +191,23 @@ export function PrivacyPage() {
           </tr>
           <tr>
             <td className={TD}>Sign in with Google: your Google account id, email address, name and the link to your profile photo (the photo itself stays at Google)</td>
-            <td className={TD}>To recognise you and save your game progress</td>
+            <td className={TD}>To recognise you and save what the ghosts remember about you</td>
             <td className={TD}>Our database, until you delete your account.</td>
-          </tr>
-          <tr>
-            <td className={TD}>Game progress (scores, candles, bond levels, badges, streak)</td>
-            <td className={TD}>To save your progress</td>
-            <td className={TD}>Your browser, and our database if you sign in.</td>
           </tr>
           <tr>
             <td className={TD}>Chat memory, when you are signed in: a short note per ghost (for example a name you gave and your interests), written by Google&apos;s Gemini from your recent messages</td>
             <td className={TD}>So a ghost remembers you across devices</td>
-            <td className={TD}>Your browser and, with your progress, our database. It is deleted with your account. Please don&apos;t tell a ghost anything you don&apos;t want remembered.</td>
+            <td className={TD}>Your browser and our database. It is deleted with your account. Please don&apos;t tell a ghost anything you don&apos;t want remembered.</td>
           </tr>
           <tr>
-            <td className={TD}>Riddle answers you type in Teka-Teki Gaib that are not an exact match, plus a random id from your browser (kept only as a one-way hash)</td>
-            <td className={TD}>Gemini judges the answer; the hash keeps the daily limit fair</td>
-            <td className={TD}>Sent to Gemini; the hash is kept for 2 days.</td>
-          </tr>
-          <tr>
-            <td className={TD}>Notifications, if you switch them on: your browser&apos;s push address, your language and (when signed in) a link to your account for streak reminders</td>
-            <td className={TD}>To tell you when a ghost whispers or your streak is about to end, at most once a day</td>
+            <td className={TD}>Notifications, if you switch them on: your browser&apos;s push address, your language and (when signed in) a link to your account</td>
+            <td className={TD}>To tell you when a ghost whispers, at most once a day</td>
             <td className={TD}>Our database, until you switch notifications off (Me page) or your browser drops the subscription.</td>
           </tr>
           <tr>
             <td className={TD}>Script errors from your browser: the message, file and line, the page address and your browser type (nothing you typed)</td>
             <td className={TD}>To find and fix bugs</td>
             <td className={TD}>The request log (Axiom), 30 days.</td>
-          </tr>
-          <tr>
-            <td className={TD}>Weekly leaderboard, when you are signed in: your nickname and your best score per game for the week, plus a random id for each finished run (kept for a few days so one run counts once)</td>
-            <td className={TD}>To show the weekly top 20</td>
-            <td className={TD}>Our database. The nickname and score are public to every visitor. Google&apos;s Gemini checks a nickname before it is first shown. Scores are removed with your account.</td>
           </tr>
         </tbody>
       </table>
@@ -269,7 +239,7 @@ export function PrivacyPage() {
 
       <h2 className={H2}>Sign in with Google</h2>
       <p>
-        If you sign in, we receive your Google account id, email address, name and the link to your profile photo from Google. We show your name and photo to you on your Me page. We use them only to log you in and to save your progress. We don&apos;t read your Gmail, Drive or contacts, and we never ask for those permissions.
+        If you sign in, we receive your Google account id, email address, name and the link to your profile photo from Google. We show your name and photo to you on your Me page. We use them only to log you in and to save your chat memory. We don&apos;t read your Gmail, Drive or contacts, and we never ask for those permissions.
       </p>
 
       <h2 className={H2}>Cookies</h2>
@@ -281,7 +251,7 @@ export function PrivacyPage() {
       <ul className="pl-5">
         <li>Delete your saved chats any time with Clear in the History panel, or by clearing this site&apos;s data in your browser.</li>
         <li>You can ask us to access, correct or delete the data we hold about you, including log lines that contain your IP address.</li>
-        <li>When accounts are available, deleting your account removes your profile, progress, badges and leaderboard scores.</li>
+        <li>When accounts are available, deleting your account removes your profile and chat memory, and any progress and scores left from the games that used to be here.</li>
       </ul>
 
       {email && (

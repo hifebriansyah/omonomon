@@ -1,4 +1,4 @@
-// Opt-in notifications (Web Push) on Me: a ghost's whisper and a streak reminder, at most one a day.
+// Opt-in notifications (Web Push) on Me: a ghost's whisper, at most one a day.
 // NotifyToggleView only draws (Storybook shows its states); NotifyToggle asks the browser and the API.
 // Pre-render and the first browser render show an unticked, disabled box with no note; the real state follows.
 import { useEffect, useState } from "react";

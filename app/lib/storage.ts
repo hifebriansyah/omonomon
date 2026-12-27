@@ -25,37 +25,9 @@ export interface Session {
   [k: string]: unknown;
 }
 
-export interface RiddleDone {
-  date: string;
-  score: number;
-}
-
-/** ghostgame:v1. Fields are as games/progress.js wrote them; features/games/progress.ts fills in the defaults. */
+/** ghostgame:v1. Older saves have more fields (games, bond levels); features/account/progress.ts leaves those alone. */
 export interface Progress {
-  weekly: { week: string; plays: number; done: boolean };
-  candles: number;
-  spent: number;
-  owned: string[];
-  equipped: { stage: string; bubble: string; frame: string };
-  bond: Record<string, number>;
-  best: Record<string, number>;
-  plays: number;
-  streak: { count: number; last: string };
-  bestStreak: number;
-  badges: string[];
-  memory: Record<string, string>;
-  social: { comments: number; loves: number };
-  daily: {
-    date: string;
-    candles: number;
-    chatXp: Record<string, number>;
-    messages: number;
-    chatWith: Record<string, number>;
-    plays: number;
-    topScore: number;
-    bondXp: number;
-    done: string[];
-  };
+  memory: Record<string, string>; // character id -> what she remembers about the player
   [k: string]: unknown;
 }
 
@@ -70,10 +42,8 @@ export const KEYS = {
   nick: "ghostnick", // plain text
   device: "ghostdevice", // plain text (random, url-safe base64)
   mine: "ghostmine", // number[] (comment numbers), at most 300
-  lastGame: "ghostlast", // game slug
   prefs3d: "ghost3d", // "on" | "off"
   lang: "ghostlang", // "en" | "id"
-  riddleDone: "ghostriddle:done", // RiddleDone
 } as const;
 
 export const SESSION_KEYS = {

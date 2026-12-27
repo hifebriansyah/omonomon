@@ -1,6 +1,6 @@
 // Every address the site pre-renders, in both languages. Read by react-router.config.ts (prerender), scripts/postbuild.ts
 // (sitemap.xml, robots.txt, .htaccess) and checked against the route table. Only reads the content JSON in the repo root.
-import { readFileSync, readdirSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 const ROOT = new URL("..", import.meta.url).pathname;
@@ -14,16 +14,8 @@ export interface SitePath {
   alternate: string; // the same page in the other language
 }
 
-export function loadGames(): { slug: string; ready: boolean; character: string }[] {
-  const games = readJson("games.json").games;
-  const dir = join(ROOT, "games.d");
-  for (const f of readdirSync(dir).filter((n) => n.endsWith(".json")).sort()) games.push(readJson(`games.d/${f}`));
-  return games;
-}
-
 export function publicPaths(): SitePath[] {
   const characters: { slug: string }[] = readJson("characters.json").characters;
-  const games = loadGames().filter((g) => g.ready);
   const pages: [string, boolean][] = [
     ["/", true],
     ["/chats/", false],
@@ -35,9 +27,6 @@ export function publicPaths(): SitePath[] {
     ]),
     ["/whispers/", false],
     ["/loved/", false],
-    ["/games/", true],
-    ...games.map((g): [string, boolean] => [`/games/${g.slug}/`, true]),
-    ["/room/", false],
     ["/me/", false],
     ["/privacy/", true],
   ];

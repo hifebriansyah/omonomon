@@ -32,7 +32,6 @@ const FALLBACK_GHOST: Character = {
   statusId: "",
   seo: { tagline: "", description: "", id: { tagline: "", description: "" } },
   busy: { en: [], id: [] },
-  bondGreetings: { en: [], id: [] },
 };
 
 export function LovedList({ seed }: { seed?: LovedWhisper[] }) {
